@@ -72,3 +72,11 @@ Flask reads environment variables from the shell. The database defaults to `vehi
 ## Local demo only
 
 Staff passwords are stored in plaintext. Use unique demo credentials and fictional customer records. Keep database exports, environment files, and private keys out of Git.
+
+## Author
+
+Lucy Giang ([lucy-giang3](https://github.com/lucy-giang3)).
+
+## License
+
+This code is shared for personal use only. Commercial use is prohibited.
