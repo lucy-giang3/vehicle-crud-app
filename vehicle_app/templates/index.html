@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Explore the carefully sourced pre-owned vehicle inventory at Armin's Autodealer.">
+    <title>Armin's Autodealer | Find your next vehicle</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='site.css') }}" rel="stylesheet">
+</head>
+<body>
+<header class="container">
+    <nav class="site-nav" aria-label="Main navigation">
+        <a class="brand-name" href="/">Armin's <span>Autodealer</span></a>
+        <div class="nav-actions">
+            <a class="nav-link-soft d-none d-sm-inline" href="#inventory-search">Inventory</a>
+            <a class="btn-dark-brand" href="/login">Staff login</a>
+        </div>
+    </nav>
+</header>
+
+<main>
+    <section class="home-hero">
+        <div class="container hero-grid">
+            <div class="hero-copy">
+                <div class="eyebrow">A better way to find your next car</div>
+                <h1>Good cars.<br>Good decisions.</h1>
+                <p>Explore a thoughtfully selected inventory and find the vehicle that fits your next chapter.</p>
+                <div class="hero-actions">
+                    <a href="#inventory-search" class="btn-brand">Explore inventory <span class="ms-2" aria-hidden="true">↘</span></a>
+                    <a href="#browse-types" class="hero-text-link">Browse by vehicle type</a>
+                </div>
+            </div>
+            <div class="hero-bento" aria-label="Current Armin's Autodealer inventory highlights">
+                {% if featured_vehicles %}
+                {% set featured = featured_vehicles[0] %}
+                <article class="bento-tile featured">
+                    <div>
+                        <div class="featured-kicker">A closer look · {{ featured.type }}</div>
+                        <h2 class="featured-title">{{ featured.modelYear }} {{ featured.manufacturer }} {{ featured.modelName }}</h2>
+                        <div class="featured-meta">A recent addition to our lot</div>
+                        {% if featured.price %}<div class="featured-price">${{ "{:,.0f}".format(featured.price) }}</div>{% endif %}
+                    </div>
+                    <a class="featured-arrow" href="{{ url_for('public_details', vin=featured.vin) }}" aria-label="View {{ featured.modelYear }} {{ featured.manufacturer }} {{ featured.modelName }}">↗</a>
+                </article>
+                {% else %}
+                <article class="bento-tile featured">
+                    <div>
+                        <div class="featured-kicker">Armin's Autodealer</div>
+                        <h2 class="featured-title">Your next great drive starts here.</h2>
+                        <div class="featured-meta">Check back soon for new arrivals.</div>
+                    </div>
+                    <a class="featured-arrow" href="#inventory-search" aria-label="Search inventory">↘</a>
+                </article>
+                {% endif %}
+                <div class="bento-tile stat">
+                    <div class="tile-label">Ready for a new owner</div>
+                    <div class="tile-count">{{ available_count }}</div>
+                    <div class="tile-caption">vehicles currently available</div>
+                </div>
+                <div class="bento-tile">
+                    {% if featured_vehicles|length > 1 %}
+                    <div class="tile-label">Also in the lot</div>
+                    <div class="tile-type">{{ featured_vehicles[1].modelYear }} {{ featured_vehicles[1].manufacturer }} {{ featured_vehicles[1].modelName }}</div>
+                    <div class="tile-type-sub">{{ featured_vehicles[1].type }}{% if featured_vehicles[1].price %} · ${{ "{:,.0f}".format(featured_vehicles[1].price) }}{% endif %}</div>
+                    {% else %}
+                    <div class="tile-label">Browse at your pace</div>
+                    <div class="tile-type">Find the right fit</div>
+                    <div class="tile-type-sub">Search by the details that matter to you.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container search-wrap" id="inventory-search">
+        <section class="search-panel" aria-labelledby="search-title">
+            <div class="search-heading">
+                <h2 id="search-title">Search the inventory</h2>
+                <span>Start broad, then narrow it down.</span>
+            </div>
+            <form action="{{ url_for('public_search') }}" method="GET" class="row g-3 align-items-end">
+                <div class="col-12 col-md-6 col-lg-3">
+                    <label class="form-label" for="type">Vehicle type</label>
+                    <select id="type" name="type" class="form-select"><option value="">Any type</option>
+                        {% for t in types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-12 col-md-6 col-lg-3">
+                    <label class="form-label" for="manufacturer">Make</label>
+                    <select id="manufacturer" name="manufacturer" class="form-select"><option value="">Any make</option>
+                        {% for m in manufacturers %}<option value="{{ m }}">{{ m }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <label class="form-label" for="year">Model year</label>
+                    <input id="year" type="number" name="year" class="form-control" min="1900" max="2099" placeholder="Any year">
+                </div>
+                <div class="col-6 col-lg-2">
+                    <label class="form-label" for="color">Color</label>
+                    <select id="color" name="color" class="form-select"><option value="">Any color</option>
+                        {% for c in colors %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-12 col-lg-2 d-grid">
+                    <button type="submit" class="btn-dark-brand">Search vehicles <span class="ms-2" aria-hidden="true">→</span></button>
+                </div>
+                <div class="col-12"><details>
+                    <summary class="text-secondary small fw-semibold" role="button">More filters</summary>
+                    <div class="row g-3 mt-1">
+                        <div class="col-md-4"><label class="form-label" for="fuelType">Fuel type</label>
+                            <select id="fuelType" name="fuelType" class="form-select"><option value="">Any fuel</option>
+                                {% for f in fuel_types %}<option value="{{ f }}">{{ f }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4"><label class="form-label" for="drivetrain">Drivetrain</label>
+                            <select id="drivetrain" name="drivetrain" class="form-select"><option value="">Any drivetrain</option>
+                                {% for d in drivetrains %}<option value="{{ d }}">{{ d }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4"><label class="form-label" for="keyword">Keyword</label>
+                            <input id="keyword" type="search" name="keyword" class="form-control" placeholder="Model or details">
+                        </div>
+                    </div>
+                </details></div>
+            </form>
+        </section>
+    </div>
+
+    <section class="container pb-5" id="browse-types">
+        <div class="section-heading">
+            <div><h2>Browse by vehicle type</h2><p>Pick a category to see what’s available.</p></div>
+        </div>
+        <div class="type-grid">
+            {% for t in types %}
+            <a class="type-link" href="{{ url_for('public_search', type=t) }}"><span>{{ t }}</span><span class="arrow" aria-hidden="true">↗</span></a>
+            {% else %}
+            <p class="text-secondary">Vehicle categories will appear here as inventory is added.</p>
+            {% endfor %}
+        </div>
+    </section>
+</main>
+<footer class="site-footer"><div class="container d-flex justify-content-between flex-wrap gap-2"><span>Armin's Autodealer</span><span>Find your next vehicle with confidence.</span></div></footer>
+</body>
+</html>

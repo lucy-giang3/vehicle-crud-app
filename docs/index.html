@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Armin's Autodealer | Inventory demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4f0;color:#10232d;font:16px/1.5 system-ui}header{background:#092735;color:white}main,header div{width:min(1100px,92%);margin:auto}header div,.bar,nav,.row,.stats{display:flex;align-items:center;gap:14px}header div{padding:20px 0}strong{font-size:21px;letter-spacing:-.8px}i{color:#edb847}small{font-size:14px;color:#52636b}header small{color:#d3e4eb;margin-left:auto}button,input,select{font:inherit;color:inherit;padding:10px 16px;border:1px solid #ccd4d7;border-radius:9px;background:white;min-width:0}button{cursor:pointer;font-weight:600}button:hover{box-shadow:0 0 0 2px #c89326}header button{background:transparent;border-color:#65808b;font-size:14px}h1{font-size:clamp(30px,4vw,44px);letter-spacing:-1.6px;margin:0;line-height:1.2}.bar{justify-content:space-between;margin:38px 0 22px}.gold{background:#edb847;border:none;color:#10232d}.stats,section,dialog{background:white;border:1px solid #dfe4e6;border-radius:16px}.stats{padding:24px 0;gap:0}.stats div{flex:1;padding-left:4%;border-left:1px solid #ddd}.stats div:first-child{border:none}b{display:block;font-size:26px}nav{margin:22px 0 12px;flex-wrap:wrap}nav input{flex:1}section{overflow:hidden;margin-bottom:16px}.row{width:100%;border:none;border-radius:0;text-align:left;padding:16px 24px;border-bottom:1px solid #e8ecee}.row:hover{background:#f7fafb;box-shadow:none}.row span:first-of-type{flex:1}.row small{display:block;font-weight:400}.row em{font:600 14px system-ui;background:#def3eb;color:#14664d;padding:6px 12px;border-radius:20px;width:110px;text-align:center}.row .service{background:#fff0ca;color:#815700}.row .sold{background:#e6ebef;color:#435767}.price{width:130px;text-align:right}.row svg{width:115px}dialog{width:min(440px,94%);padding:26px;color:inherit}dialog::backdrop{background:#061e2999}dialog input,dialog select,dialog button{width:100%;margin:6px 0}dialog svg{width:80%;display:block;margin:auto}h2{margin:5px 0 14px}footer{padding-bottom:35px}p{color:#52636b}.empty{padding:20px}
+@media(max-width:700px){.stats{display:grid;grid-template-columns:1fr 1fr;gap:14px}.stats div{padding-left:16px;border:0}header div,.row{flex-wrap:wrap;gap:8px}header small{display:none}header button{margin-left:auto}.row{padding:14px}.row svg{width:82px}.row span:first-of-type{min-width:58%}.price{margin-left:auto}nav input{flex-basis:100%}nav select,nav button{flex:1;padding:10px 6px}.bar{margin-top:24px}.bar button{padding:10px}b{font-size:22px}}
+[hidden]{display:none!important}
+header div{flex-wrap:wrap}header strong{margin-right:auto}
+.layout{width:min(1380px,94%);margin:auto;display:flex;gap:26px;align-items:flex-start}
+main{min-width:0;flex:1;margin:0 auto 40px}
+aside{position:sticky;top:16px;margin-top:38px;max-width:100%;z-index:1}
+aside details{background:white;border:1px solid #dde3e6;border-radius:14px;box-shadow:0 10px 35px #09273512}
+aside details[open]{width:292px;max-width:100%}
+summary{cursor:pointer;background:#092735;color:white;border-radius:12px;padding:14px 18px;font-weight:600}
+summary::marker{color:#edb847}
+.guide{padding:0 18px 18px}.guide article{padding:14px 0;border-bottom:1px solid #ddd}
+.guide article:last-child{border:0}.guide p{font-size:14px;margin:4px 0}
+.guide button{width:100%;margin-top:8px;font-size:14px}
+code{color:#123b50;background:#edf3f5;padding:2px 5px}
+#loginError{color:#a02828}
+@media(max-width:1000px){.layout{display:block;width:92%}main{width:100%}aside{position:static;margin:16px 0}aside details[open]{width:100%}.guide{display:flex;flex-wrap:wrap;gap:12px;padding-bottom:4px}.guide article{flex:1 1 190px;border:0}header small{display:block;margin:0}header strong{width:100%}}
+@media(min-width:1001px) and (max-width:1150px){.row svg{width:74px}.row{padding:12px}.stats div{padding-left:2%}}
+</style>
+<header><div><strong><i>///</i> Armin's Autodealer</strong><small id="role"></small><button id="auth" class="gold">Staff login</button><button id="reset">Reset demo</button></div></header>
+<div class="layout"><main><div class="bar"><h1 id="title">Available vehicles</h1><button class="gold" id="add">+ Add vehicle</button></div>
+<div class="stats" id="stats"></div>
+<nav><input id="query" aria-label="Search inventory" placeholder="Search make, model or year" type="search"><select id="filter" aria-label="Status"><option>All statuses</option><option>Available</option><option>In service</option><option>Sold</option></select><button id="report">Sales report</button></nav>
+<section id="list"></section><footer><small id="hint">Select a vehicle to manage parts or record a sale.</small></footer></main>
+<aside><details id="guide" open>
+<summary>Demo logins</summary>
+<div class="guide">
+<article><strong>Customer</strong><p>Browse available vehicles and prices without signing in.</p><button id="browse">View as customer</button></article>
+<article><strong>Staff</strong><p>Manage parts and record sales.</p><div id="staff"></div></article>
+<article><strong>Manager</strong><p>Also add vehicles, review costs and see sales reports.</p><div id="manager"></div></article>
+</div></details></aside></div>
+<dialog id="panel"></dialog><script src="app.js"></script></html>

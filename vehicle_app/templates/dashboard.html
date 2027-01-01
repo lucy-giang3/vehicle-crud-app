@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Dashboard - Armin's Autodealer</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='site.css') }}" rel="stylesheet">
+    <style>#vendSearchResults { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:15px; padding:20px 0; }</style>
+</head>
+<body>
+
+<div class="container-fluid">
+    <div class="row">
+        <nav class="col-12 col-md-3 col-xl-2 sidebar">
+            <h5 class="mb-4">Armin's Autodealer</h5>
+            <div class="mb-4">
+                <small class="text-muted">LOGGED IN AS</small><br>
+                <strong>{{ name }}</strong> 
+                <span class="badge bg-secondary role-badge">{{ role }}</span>
+            </div>
+            
+            <ul class="nav flex-column">
+                <li class="nav-item mb-2">
+                    <a class="nav-link active" data-bs-toggle="tab" href="#summary">Overview</a>
+                </li>
+                <li class="nav-item mb-2">
+                    <a class="nav-link" data-bs-toggle="tab" href="#searchInventory">Search Inventory</a>
+                </li>
+                {% if role in ['Specialist', 'Owner'] %}
+                <li class="nav-item mb-2">
+                    <a class="nav-link" data-bs-toggle="tab" href="#addVehicle">Add Vehicle</a>
+                </li>
+                <li class="nav-item mb-2">
+                    <a class="nav-link" data-bs-toggle="tab" href="#addParts">Add Parts Order</a>
+                </li>
+                <li class="nav-item mb-2">
+                    <a class="nav-link" data-bs-toggle="tab" href="#vendorTab">Vendor Lookup</a>
+                </li>
+                <li class="nav-item mb-2">
+                    <a class="nav-link" data-bs-toggle="tab" href="#orderHistory">Parts Order History</a>
+                </li>
+                {% endif %}
+
+                {% if role in ['Manager', 'Owner'] %}
+                <li class="nav-item mb-2">
+                    <a class="nav-link text-primary" data-bs-toggle="tab" href="#reports">View Reports</a>
+                </li>
+                {% endif %}
+
+                <li class="nav-item mt-4">
+                    <a href="/logout" class="btn btn-outline-danger btn-sm w-100">Logout</a>
+                </li>
+            </ul>
+        </nav>
+
+        <main class="col-12 col-md-9 col-xl-10 px-md-4 py-4 staff-main">
+            {% with messages = get_flashed_messages() %}
+              {% if messages %}
+                {% for message in messages %}
+                  <div class="alert alert-info alert-dismissible fade show">
+                      {{ message }}
+                      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                  </div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="summary">
+                    <h3>Operational Overview</h3>
+                    <p class="text-muted">Welcome to the staff portal. Use the sidebar to perform your specific tasks.</p>
+                    <div class="row mt-4">
+                        <div class="col-md-4">
+                            <div class="card bg-light border-0 shadow-sm p-3">
+                                <h6>Inventory Status</h6>
+                                <p>Head to the search screen to view available vehicles or manage current stock.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="searchInventory">
+                    <h3>Search Inventory</h3>
+
+                    <div class="row g-2 mb-4"> <div class="col-md-3 col-lg-2"> <div class="card text-center bg-light shadow-sm">
+                                <div class="card-body p-2"> <h6 class="mb-1 text-muted">Available</h6> <h4 class="mb-0 text-primary">{{ available_count }}</h4> </div>
+                            </div>
+                        </div>
+                        {% if role in ['Manager', 'Owner', 'Specialist'] %}
+                        <div class="col-md-3 col-lg-2">
+                            <div class="card text-center bg-warning shadow-sm">
+                                <div class="card-body p-2">
+                                    <h6 class="mb-1 text-dark">Pending Repairs</h6>
+                                    <h4 class="mb-0 text-dark">{{ pending_parts_count }}</h4>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="card p-4 shadow-sm mb-4">
+                        <form action="/search" method="GET" class="row g-3">
+                            <div class="col-md-3">
+                                <label class="form-label">VIN</label>
+                                <input type="text" name="vin" class="form-control" placeholder="Search by VIN">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Vehicle Type</label>
+                                <select name="type" class="form-select">
+                                    <option value="">All Types</option>
+                                    {% for type in types %}<option value="{{ type }}">{{ type }}</option>{% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Manufacturer</label>
+                                <select name="manufacturer" class="form-select">
+                                    <option value="">All Manufacturers</option>
+                                    {% for m in manufacturers %}
+                                        <option value="{{ m.name }}">{{ m.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Model Year</label>
+                                <input type="number" name="year" class="form-control" placeholder="YYYY">
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label">Fuel Type</label>
+                                <select name="fuelType" class="form-select">
+                                    <option value="">Select Fuel</option>
+                                    {% for fuel in fuel_types %}<option value="{{ fuel }}">{{ fuel }}</option>{% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Drivetrain</label>
+                                <select name="drivetrain" class="form-select">
+                                    <option value="">Select Drivetrain</option>
+                                    {% for drivetrain in drivetrains %}<option value="{{ drivetrain }}">{{ drivetrain }}</option>{% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Color</label>
+                                <select name="color" class="form-select">
+                                    <option value="">Select Color</option>
+                                    {% for color in all_colors %}
+                                        <option value="{{ color.name }}">{{ color.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Keyword Search</label>
+                                <input type="text" name="keyword" class="form-control" placeholder="Model, notes, etc...">
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label">Min Price</label>
+                                <input type="number" name="min_price" class="form-control" placeholder="0">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Max Price</label>
+                                <input type="number" name="max_price" class="form-control" placeholder="Max">
+                            </div>
+                            {% if role in ['Manager', 'Owner'] %}
+                            <div class="col-md-3">
+                                <label class="form-label">Inventory Status</label>
+                                <select name="status_filter" class="form-select">
+                                    <option value="all">All Vehicles</option>
+                                    <option value="available"> Available for Sale</option>
+                                    <option value="unsold">All Unsold Vehicles</option>
+                                    <option value="sold">Sold Vehicles</option>
+                                </select>
+                            </div>
+                            {% endif %}
+                            <div class="col-md-6 d-flex align-items-end">
+                                <button type="submit" class="btn btn-primary">Search Inventory</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                {% if role in ['Specialist', 'Owner'] %}
+                <div class="tab-pane fade" id="addVehicle">
+                    <h3>Add Purchased Vehicle</h3>
+                    <hr>
+                    <form action="/add_vehicle" method="POST" class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">VIN</label>
+                            <input type="text" name="vin" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Purchase Price</label>
+                            <input type="number" step="0.01" name="p_price" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Purchase Date</label>
+                            <input type="date" name="p_date" class="form-control" required>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Model Year</label>
+                            <input type="number" name="year" class="form-control" required>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label">Model Name</label>
+                            <input type="text" name="model" class="form-control" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label>Color</label>
+                            <select name="color" class="form-select" required>
+                                <option value="" disabled selected>Select a color</option>
+                                {% for color in all_colors %}
+                                    <option value="{{ color.name }}">{{ color.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Fuel Type</label>
+                            <select name="fuel" class="form-select">
+                                <option value="" disabled selected>Select Fuel Type</option>
+                                {% for fuel in fuel_types %}<option value="{{ fuel }}">{{ fuel }}</option>{% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Horsepower</label>
+                            <input type="number" name="hp" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Drivetrain</label>
+                            <select name="drivetrain" class="form-select" required>
+                                <option value="" disabled selected>Select Drivetrain</option>
+                                {% for drivetrain in drivetrains %}<option value="{{ drivetrain }}">{{ drivetrain }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Condition</label>
+                            <select name="vcondition" class="form-select" required>
+                                <option value="" disabled selected>Select Condition</option>
+                                {% for condition in conditions %}<option value="{{ condition }}">{{ condition }}</option>{% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Manufacturer</label>
+                                <select name="manu_name" class="form-select" required>
+                                    <option value="" disabled selected>Select Manufacturer</option>
+                                    {% for m in manufacturers %}
+                                        <option value="{{ m.name }}">{{ m.name }}</option>
+                                    {% endfor %}
+                                </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Type</label>
+                            <select name="type_name" class="form-select" required>
+                                <option value="" disabled selected>Select Type</option>
+                                {% for type in types %}<option value="{{ type }}">{{ type }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3 position-relative">
+                                <label class="form-label">Customer Email</label>
+                                <input type="email" id="customerSearch" name="customerEmail" class="form-control" placeholder="Search by email..." autocomplete="off" required>
+                                
+                                <div id="customerDropdown" class="dropdown-menu w-100" style="display:none; max-height: 200px; overflow-y: auto;">
+                                    <div id="addNewBtn" class="dropdown-item text-primary" style="cursor:pointer; border-top: 1px solid #ccc;">
+                                        <strong>+ Add New Customer</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        
+                            <div class="modal fade" id="customerModal" tabindex="-1">
+                                <div class="modal-dialog modal-lg">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Add New Customer</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <div class="mb-4">
+                                                <label class="form-label fw-bold">Customer Type</label>
+                                                <select id="customerType" class="form-select" onchange="toggleCustomerFields()">
+                                                    <option value="Individual">Individual</option>
+                                                    <option value="Business">Business</option>
+                                                </select>
+                                            </div>
+
+                                            <hr>
+
+                                            <div class="row">
+                                                <div class="col-md-6 mb-3">
+                                                    <label class="form-label">Email Address</label>
+                                                    <input type="email" id="newCustomerEmail" class="form-control" placeholder="name@example.com">
+                                                </div>
+                                                <div class="col-md-6 mb-3">
+                                                    <label class="form-label">Phone</label>
+                                                    <input type="tel" id="newCustomerPhone" class="form-control" placeholder="(555) 000-0000" pattern="\d{10,15}" title="Enter 10-15 digits">
+                                                </div>
+                                            </div>
+
+                                            <div class="mb-3">
+                                                <label class="form-label">Street Address</label>
+                                                <input type="text" id="newCustomerStreet" class="form-control" placeholder="123 Main St">
+                                            </div>
+
+                                            <div class="row mb-3">
+                                                <div class="col-md-6">
+                                                    <label class="form-label">City</label>
+                                                    <input type="text" id="newCustomerCity" class="form-control">
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label">State</label>
+                                                    <input type="text" id="newCustomerState" class="form-control">
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label">Zip</label>
+                                                    <input type="text" id="newCustomerZip" class="form-control">
+                                                </div>
+                                            </div>
+
+                                            <div id="individualFields">
+                                                <div class="row">
+                                                    <div class="col-md-6 mb-3">
+                                                        <label class="form-label">First Name</label>
+                                                        <input type="text" id="newFirstName" class="form-control">
+                                                    </div>
+                                                    <div class="col-md-6 mb-3">
+                                                        <label class="form-label">Last Name</label>
+                                                        <input type="text" id="newLastName" class="form-control">
+                                                    </div>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">SSN</label>
+                                                    <input type="text" id="newSSN" class="form-control" placeholder="000-00-0000" pattern="\d{3}-?\d{2}-?\d{4}" title="Format: XXXXXXXXX">
+                                                </div>
+                                            </div>
+
+                                            <div id="businessFields" class="d-none">
+                                                <div class="mb-3">
+                                                    <label class="form-label">Business Name</label>
+                                                    <input type="text" id="newBusinessName" class="form-control">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">Tax ID</label>
+                                                    <input type="text" id="newTaxId" class="form-control">
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-md-4 mb-3">
+                                                        <label class="form-label">Contact First</label>
+                                                        <input type="text" id="newContactFirst" class="form-control">
+                                                    </div>
+                                                    <div class="col-md-4 mb-3">
+                                                        <label class="form-label">Contact Last</label>
+                                                        <input type="text" id="newContactLast" class="form-control">
+                                                    </div>
+                                                    <div class="col-md-4 mb-3">
+                                                        <label class="form-label">Title</label>
+                                                        <input type="text" id="newContactTitle" class="form-control">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                            <button type="button" class="btn btn-primary" onclick="saveNewCustomer()">Save Customer</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label">Notes</label>
+                            <textarea name="notes" class="form-control" rows="3" placeholder="Enter any additional notes here..."></textarea>
+                        </div>
+
+                        <div class="col-12 mt-3">
+                            <button type="submit" class="btn btn-success">Confirm Purchase & Add Vehicle</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="tab-pane fade" id="addParts">
+                    <h3>Order New Parts</h3>
+                    <hr>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Vehicle VIN</label>
+                            <input type="text" id="vinInput" class="form-control" placeholder="17-digit VIN" required>
+                        </div>
+
+                        <div class="col-md-6 position-relative">
+                            <label class="form-label">Vendor Name</label>
+                            <input type="text" id="vendorSearch" name="vendorName" class="form-control" autocomplete="off" required>
+                            <div id="vendorDropdown" class="dropdown-menu w-100" style="display:none; max-height: 200px; overflow-y: auto;">
+                                <div id="addNewBtn" class="dropdown-item text-primary" style="cursor:pointer; border-top: 1px solid #ccc;">
+                                    <strong>+ Add New Vendor</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="modal fade" id="vendorModal" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header"><h5>Add New Vendor</h5></div>
+                                    <div class="modal-body">
+                                        <input type="text" id="newVendorName" class="form-control mb-2" placeholder="Vendor Name">
+                                        <input type="text" id="newVendorPhone" class="form-control mb-2" placeholder="Phone">
+                                        <input type="text" id="newVendorStreet" class="form-control mb-2" placeholder="Street">
+                                        <input type="text" id="newVendorCity" class="form-control mb-2" placeholder="City">
+                                        <input type="text" id="newVendorState" class="form-control mb-2" placeholder="State">
+                                        <input type="text" id="newVendorZip" class="form-control mb-2" placeholder="Zip">
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="button" class="btn btn-primary" onclick="saveNewVendor()">Save Vendor</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                            <!-- note: partName = part Number and vendorPartNumber = description -->
+                            <div class="col-md-4"><label>Part Number</label><input type="text" id="partName" class="form-control"></div>
+                            <div class="col-md-3"><label>Part Name / Description</label><input type="text" id="vendorPartnumber" class="form-control"></div>
+                            <div class="col-md-2"><label>Qty</label><input type="number" id="quantity" class="form-control" value="1"></div>
+                            <div class="col-md-3"><label>Cost Per Unit ($)</label><input type="number" step="0.01" id="cost" class="form-control"></div>
+                            
+                            <div class="col-12">
+                                <button type="button" class="btn btn-secondary" onclick="addPartToList()">+ Add to List</button>
+                            </div>
+                        </div>
+
+                        <table class="table mt-4" id="partsTable">
+                            <thead>
+                                <tr><th>Part Name</th><th>Qty</th><th>Cost</th><th>Action</th></tr>
+                            </thead>
+                            <tbody id="partsBody"></tbody>
+                        </table>
+
+                        <button type="button" class="btn btn-primary" onclick="submitFinalOrder()">Submit Full Order</button>
+                    </div>
+                <div class="tab-pane fade" id="customerTab">
+                    <h3>Customer Lookup</h3>
+                    <input type="text" id="custSearchInput" class="form-control" placeholder="Search by email...">
+                    <div id="custSearchResults" class="mt-3"></div>
+                </div>
+                <div class="tab-pane fade" id="vendorTab">
+                    <h3>Vendor Lookup</h3>
+                    <input type="text" id="vendSearchInput" class="form-control" placeholder="Search by name...">
+                    <div id="vendSearchResults" class="mt-3"></div>
+                </div>
+                <div class="tab-pane fade" id="orderHistory">
+                    <h3>Order History</h3>
+                    <input type="text" id="orderSearchInput" class="form-control" placeholder="Search by VIN..." oninput="searchOrders()">
+                    <div id="orderResults" class="mt-3"></div>
+                </div>
+                {% endif %}
+
+                {% if role in ['Manager', 'Owner'] %}
+                <div class="tab-pane fade" id="reports">
+                    <h3 id="viewReports">Management Reports</h3>
+                    <div class="list-group mt-3">
+                        <a href="/reports/sales_report_summary" class="list-group-item list-group-item-action">Monthly Sales Report</a>
+                        <a href="/reports/sales_report_drilldown" class="list-group-item list-group-item-action">Sales Report (Drilldown)</a>
+                        <a href="/reports/seller_history" class="list-group-item list-group-item-action">Seller History Report</a>
+                        <a href="/reports/avg_time" class="list-group-item list-group-item-action">Average Time in Inventory</a>
+                        <a href="/reports/price_condition" class="list-group-item list-group-item-action">Price Per Condition Matrix</a>
+                        <a href="/reports/parts_statistics" class="list-group-item list-group-item-action">Parts Statistics</a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+</div>
+
+<div class="modal fade" id="orderSuccessModal" tabindex="-1" aria-labelledby="orderSuccessLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="orderSuccessLabel">Order Success</h5>
+            </div>
+            <div class="modal-body">
+                Your parts order has been submitted successfully!
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" onclick="location.reload()">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // helper func to render search results (for lookup tabs)
+    function setupLiveSearch(inputId, resultsId, apiEndpoint, renderFn) {
+        document.getElementById(inputId).addEventListener('input', async (e) => {
+            const val = e.target.value;
+            if(val.length < 1) return;
+            const res = await fetch(`${apiEndpoint}?q=${val}`);
+            const data = await res.json();
+            const container = document.getElementById(resultsId);
+            container.innerHTML = '';
+            data.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'card p-2 mb-2';
+                div.innerHTML = renderFn(item);
+                container.appendChild(div);
+            });
+        });
+    }
+
+    // initialize searches
+    setupLiveSearch('custSearchInput', 'custSearchResults', '/api/search_customers_detailed', (c) => {
+        // stringify the object and escape quotes to prevent HTML breaking
+        const customerData = JSON.stringify(c).replace(/"/g, '&quot;');
+
+        return `
+            <div class="customer-card">
+                <h5 class="card-title">${c.customerEmail}</h5>
+                <p class="card-text mb-1"><strong>Phone:</strong> ${c.customerPhone || 'N/A'}</p>
+                <p class="card-text mb-2"><strong>Location:</strong> ${c.city}, ${c.state}</p>
+                <button class="btn btn-sm btn-primary" onclick="openEditCustomerModal(${customerData})">Edit</button>
+            </div>
+        `;
+    });
+
+    setupLiveSearch('vendSearchInput', 'vendSearchResults', '/api/search_vendors_detailed', (v) => {
+        // stringify the object and escape quotes to prevent HTML breaking
+        const vendorData = JSON.stringify(v).replace(/"/g, '&quot;');
+
+        return `
+            <div class="vendor-card">
+                <h5 class="card-title">${v.vendorName}</h5>
+                <p class="card-text mb-1"><strong>Phone:</strong> ${v.vendorPhoneNumber || 'N/A'}</p>
+                <p class="card-text mb-2"><strong>Location:</strong> ${v.city}, ${v.state}</p>
+            </div>
+        `;
+    });
+
+</script>
+
+<script>
+    // this script is for customer search
+        const searchInputCustomer = document.getElementById('customerSearch');
+        const dropdownCustomer = document.getElementById('customerDropdown');
+        const addNewBtn = document.getElementById('addNewBtn');
+
+        addNewBtn.onclick = () => {
+            dropdownCustomer.style.display = 'none';
+            new bootstrap.Modal(document.getElementById('customerModal')).show();
+        };
+
+        searchInputCustomer.addEventListener('input', async (e) => {
+            const val = e.target.value;
+            if (val.length < 1) {
+                dropdownCustomer.style.display = 'none'; 
+                return; 
+            }
+
+            const res = await fetch(`/search_customers?q=${val}`);
+            const customers = await res.json();
+
+            const resultItems = dropdownCustomer.querySelectorAll('.result-item');
+            resultItems.forEach(item => item.remove());
+
+            customers.forEach(c => {
+                const item = document.createElement('div');
+                item.className = 'dropdown-item result-item';
+                item.style.cursor = 'pointer';
+                item.textContent = c.email; 
+                item.onclick = () => { 
+                    searchInputCustomer.value = c.email; 
+                    dropdownCustomer.style.display = 'none'; 
+                };
+                dropdownCustomer.insertBefore(item, addNewBtn);
+            });
+            
+            dropdownCustomer.style.display = 'block';
+        });
+
+        function toggleCustomerFields() {
+            const type = document.getElementById('customerType').value;
+            document.getElementById('individualFields').classList.toggle('d-none', type === 'Business');
+            document.getElementById('businessFields').classList.toggle('d-none', type === 'Individual');
+        }
+
+        async function saveNewCustomer() {
+            const customerType = document.getElementById('customerType').value;
+            
+            const data = {
+                type: customerType,
+                email: document.getElementById('newCustomerEmail').value,
+                phone: document.getElementById('newCustomerPhone').value,
+                street: document.getElementById('newCustomerStreet').value,
+                city: document.getElementById('newCustomerCity').value,
+                state: document.getElementById('newCustomerState').value,
+                zip: document.getElementById('newCustomerZip').value
+            };
+
+            // type-specific data
+            if (customerType === 'Individual') {
+                data.firstName = document.getElementById('newFirstName').value;
+                data.lastName = document.getElementById('newLastName').value;
+                data.ssn = document.getElementById('newSSN').value;
+            } else {
+                data.businessName = document.getElementById('newBusinessName').value;
+                data.taxId = document.getElementById('newTaxId').value;
+                data.contactFirst = document.getElementById('newContactFirst').value;
+                data.contactLast = document.getElementById('newContactLast').value;
+                data.contactTitle = document.getElementById('newContactTitle').value;
+            }
+
+            const res = await fetch('/add_customer_ajax', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            });
+            
+            const result = await res.json();
+            if(result.success) {
+                document.getElementById('customerSearch').value = data.email;
+                
+                const modalElement = document.getElementById('customerModal');
+                const modalInstance = bootstrap.Modal.getInstance(modalElement);
+                if (modalInstance) {
+                    modalInstance.hide();
+                }
+                console.log("Customer saved and field updated!");
+            } else {
+                alert("Error saving customer: " + result.error);
+            }
+        }
+    </script>
+
+
+<script>
+
+    // this script is for order parts - vendor search 
+    const searchInput = document.getElementById('vendorSearch');
+    const dropdown = document.getElementById('vendorDropdown');
+
+    searchInput.addEventListener('input', async (e) => {
+        const val = e.target.value;
+        if (val.length < 1) { dropdown.style.display = 'none'; return; }
+
+        const res = await fetch(`/search_vendors?q=${val}`);
+        const vendors = await res.json();
+
+        // Clear previous results except the "Add New" button
+        dropdown.innerHTML = '';
+        vendors.forEach(v => {
+            const item = document.createElement('div');
+            item.className = 'dropdown-item';
+            item.textContent = v;
+            item.onclick = () => { searchInput.value = v; dropdown.style.display = 'none'; };
+            dropdown.appendChild(item);
+        });
+        
+        // Add the "Add New" trigger
+        const addBtn = document.createElement('div');
+        addBtn.className = 'dropdown-item text-primary border-top';
+        addBtn.innerHTML = '<strong>+ Add New Vendor</strong>';
+        addBtn.onclick = () => { dropdown.style.display = 'none'; new bootstrap.Modal(document.getElementById('vendorModal')).show(); };
+        dropdown.appendChild(addBtn);
+        
+        dropdown.style.display = 'block';
+    });
+
+    async function saveNewVendor() {
+        const data = {
+            name: document.getElementById('newVendorName').value,
+            phone: document.getElementById('newVendorPhone').value,
+            street: document.getElementById('newVendorStreet').value,
+            city: document.getElementById('newVendorCity').value,
+            state: document.getElementById('newVendorState').value,
+            zip: document.getElementById('newVendorZip').value
+        };
+        
+        const res = await fetch('/add_vendor_ajax', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data)
+        });
+        
+        const result = await res.json();
+        if(result.success) {
+            searchInput.value = data.name;
+            bootstrap.Modal.getInstance(document.getElementById('vendorModal')).hide();
+        } else {
+            alert("Error saving vendor: " + result.error);
+        }
+    }
+</script>
+
+<script>
+    // this script is for Vendor Lookup on the dashboard
+    function openEditVendorModal(vendor) {
+        // hide status msg
+        document.getElementById('updateStatusMsg').classList.add('d-none');
+
+        // populate the modal fields
+        document.getElementById('editVendorName').value = vendor.vendorName || '';
+        document.getElementById('editVendorPhone').value = vendor.vendorPhoneNumber || '';
+        document.getElementById('editVendorStreet').value = vendor.streetAddress || '';
+        document.getElementById('editVendorCity').value = vendor.city || '';
+        document.getElementById('editVendorState').value = vendor.state || '';
+        document.getElementById('editVendorZip').value = vendor.postalCode || '';
+
+        // hidden to user
+        document.getElementById('editVendorId').value = vendor.partsVendorId;
+        
+        // show the modal
+        new bootstrap.Modal(document.getElementById('editVendorModal')).show();
+    }
+
+    async function submitVendorUpdate() {
+        const statusMsg = document.getElementById('updateStatusMsg');
+
+        const data = {
+            name: document.getElementById('editVendorName').value,
+            phone: document.getElementById('editVendorPhone').value,
+            street: document.getElementById('editVendorStreet').value,
+            city: document.getElementById('editVendorCity').value,
+            state: document.getElementById('editVendorState').value,
+            zip: document.getElementById('editVendorZip').value,
+            id: document.getElementById('editVendorId').value
+        };
+
+        const res = await fetch('/update_vendor', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data)
+        });
+
+        const result = await res.json();
+        if(result.success) {
+            statusMsg.classList.remove('d-none');
+            statusMsg.className = "alert alert-success text-center"; 
+
+            // refresh search results
+            document.getElementById('vendSearchInput').dispatchEvent(new Event('input'));
+            
+            setTimeout(() => {
+                bootstrap.Modal.getInstance(document.getElementById('editVendorModal')).hide();
+            }, 700);
+
+        } else {
+            statusMsg.textContent = "Error: " + result.error;
+            statusMsg.className = "alert alert-danger text-center"; 
+            statusMsg.classList.remove('d-none');
+        }
+    }
+</script>
+
+<script>
+    // this is for add parts order
+    let partsList = [];
+
+    function addPartToList() {
+        const part = {
+            name: document.getElementById('partName').value,
+            partNum: document.getElementById('vendorPartnumber').value,
+            qty: parseInt(document.getElementById('quantity').value),
+            cost: parseFloat(document.getElementById('cost').value)
+        };
+        partsList.push(part);
+        renderTable();
+    }
+
+    function renderTable() {
+        const body = document.getElementById('partsBody');
+        body.innerHTML = partsList.map((p, index) => {
+            // Calculate line total for display
+            const lineTotal = p.qty * p.cost;
+            return `
+                <tr>
+                    <td>${p.name}</td>
+                    <td>${p.qty}</td>
+                    <td>$${lineTotal.toFixed(2)}</td> 
+                    <td><button class="btn btn-danger btn-sm" onclick="partsList.splice(${index},1); renderTable()">Remove</button></td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    async function submitFinalOrder() {
+        const response = await fetch('/submit_order', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                vin: document.getElementById('vinInput').value,
+                vendor: document.getElementById('vendorSearch').value,
+                parts: partsList
+            })
+        });
+
+        if (response.ok) {
+            // Initialize and show the modal
+            const successModal = new bootstrap.Modal(document.getElementById('orderSuccessModal'));
+            successModal.show();
+        } else {
+            // Optional: Handle error case with an alert or a separate error modal
+            alert("There was an error submitting the order.");
+        }
+    }
+
+    // this is for order history / search orders
+    async function searchOrders() {
+        const q = document.getElementById('orderSearchInput').value;
+        const response = await fetch(`/api/search_orders?q=${q}`);
+        const data = await response.json();
+        const resultsDiv = document.getElementById('orderResults');
+        
+        // grouping logic
+        const grouped = data.reduce((acc, part) => {
+            const key = `${part.vin}-${part.orderNumber}`;
+            if (!acc[key]) {
+                acc[key] = { vin: part.vin, orderNum: part.orderNumber, total: part.orderTotal, vendor: part.orderFrom, model: part.modelName, parts: [] };
+            }
+            acc[key].parts.push(part);
+            return acc;
+        }, {});
+
+        // Rendering
+        resultsDiv.innerHTML = Object.values(grouped).map(order => `
+            <div class="card mb-3">
+                <div class="card-header bg-light">
+                    <strong>Order #${order.orderNum}</strong> | Vehicle: ${order.model} (${order.vin}) | Total: $${order.total} | Vendor: ${order.vendor}
+                </div>
+                <ul class="list-group list-group-flush">
+                    ${order.parts.map(p => `
+                        <li class="list-group-item">
+                            ${p.partName} (Qty: ${p.quantity}) - $${p.cost} <em>[${p.status}]</em>
+                        </li>
+                    `).join('')}
+                </ul>
+            </div>
+        `).join('');
+    }
+</script>
+
+<script>
+    // This runs when the dashboard loads for navigation between tabs
+    document.addEventListener('DOMContentLoaded', function() {
+        // Get the hash from the URL (e.g., #searchInventory)
+        const hash = window.location.hash;
+        if (hash) {
+            // Find the button in the sidebar that links to this hash
+            const triggerEl = document.querySelector('a[href="' + hash + '"]');
+            if (triggerEl) {
+                // Initialize and show the Bootstrap tab
+                const tab = new bootstrap.Tab(triggerEl);
+                tab.show();
+            }
+        }
+    });
+</script>
+
+</body>
+</html>
+
+

@@ -1,0 +1,48 @@
+# Local configuration and credentials
+.env
+.env.*
+*.env
+.envrc
+.flaskenv*
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+credentials*.json
+secrets.*
+.aws/
+instance/
+
+# Local data and exports. Only publish reviewed SQL scripts.
+init_data/
+*.sql
+!/vehicle_app/schema.sql
+!/vehicle_app/load_lookups.sql
+*.sql.gz
+*.tsv
+*.csv
+*.db
+*.sqlite*
+*.dump
+*.bak
+*.log
+*.zip
+
+# Python and local tooling
+.venv*/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.agents/
+.codex/
+skills-lock.json
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Previous hosting configuration
+/demo/.openai/
