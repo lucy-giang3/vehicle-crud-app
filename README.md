@@ -11,7 +11,7 @@ Browse as a customer without signing in. Open **Demo logins** to fill either acc
 
 The GitHub Pages demo uses fictional records and simulated logins. Changes stay in memory when you switch roles. Refresh to reset. These accounts do not access the Flask application or its database.
 
-The actual app is a Flask and MySQL inventory management tool meant for a used-vehicles dealership. Visitors can browse available inventory. Staff can manage acquisitions, parts orders, sales, and management reports according to their role.
+The actual app is a Flask and MySQL inventory management tool designed for a used-vehicles dealership. Visitors can browse available inventory. Staff can manage acquisitions, parts orders, sales, and management reports according to their role.
 
 ## Features
 
